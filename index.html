@@ -67,6 +67,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 #steelBox h2 .tag{font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0;font-size:12px}
 .steel-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:600px;align-items:end}
 @media (max-width:520px){.steel-in{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.box.rc .steel-in{grid-template-columns:repeat(3,minmax(0,1fr));max-width:460px}
+#steelBox .steel-in{grid-template-columns:repeat(6,minmax(0,1fr));max-width:820px}
+@media (max-width:620px){#steelBox .steel-in{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .steel-in input[readonly]{background:var(--soft);color:var(--muted)}
 .steel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .chk-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -257,17 +260,17 @@ main{display:flex;flex-direction:column;gap:12px;min-width:0}
       <div class="plot"><div class="cap"><strong>Shear force diagram, V (tonf)</strong><span class="rt"><span>+ เมื่อผลรวมแรงด้านซ้ายหน้าตัดชี้ขึ้น</span><span class="tag">factored load</span></span></div><svg id="sv"></svg></div>
       <section class="box rc" id="rcVBox" hidden>
         <h2>เหล็กเสริมรับแรงเฉือน — ACI 318 <span id="rcVChip"></span></h2>
-        <div class="steel-in"><label class="f"><span>เกรดเหล็กปลอก</span><select id="fyStir"><option value="SR24">SR24</option><option value="SD40">SD40</option><option value="SD50">SD50</option></select></label><label class="f"><span>d′ (cm)</span><input class="num" id="rcCover" type="number" step="0.5" min="0"></label></div>
+        <div class="steel-in"><label class="f"><span>เกรดเหล็กปลอก</span><select id="fyStir"><option value="SR24">SR24</option><option value="SD40">SD40</option><option value="SD50">SD50</option></select></label><label class="f"><span>d′ (cm)</span><input class="num" id="rcCover" type="number" step="0.5" min="0"></label><label class="f"><span>φ<sub>v</sub></span><input class="num" id="phiRv" type="number" step="0.05" min="0" max="1"></label></div>
         <div class="plot rc-plot"><div class="cap"><strong>A<sub>v</sub>/s ที่ต้องการ (cm²/m)</strong><span class="rt"><span class="tag">factored load</span></span></div><svg id="sav"></svg></div>
         <div id="rcVSum"></div>
       </section>
       <div class="plot"><div class="cap"><strong>Bending moment diagram, M (tonf·m)</strong><span class="rt"><label class="chk"><input type="checkbox" id="flip"> วาดด้านรับแรงดึง (tension side)</label><span class="tag">factored load</span></span></div><svg id="sm"></svg></div>
       <section class="box rc" id="rcMBox" hidden>
         <h2>เหล็กเสริมรับโมเมนต์ — ACI 318 <span id="rcMChip"></span></h2>
-        <div class="steel-in"><label class="f"><span>เกรดเหล็กเสริมหลัก</span><select id="fyMain"><option value="SR24">SR24</option><option value="SD40">SD40</option><option value="SD50">SD50</option></select></label><label class="f"><span>d′ (cm)</span><input class="num" id="rcCover2" type="number" step="0.5" min="0"></label></div>
+        <div class="steel-in"><label class="f"><span>เกรดเหล็กเสริมหลัก</span><select id="fyMain"><option value="SR24">SR24</option><option value="SD40">SD40</option><option value="SD50">SD50</option></select></label><label class="f"><span>d′ (cm)</span><input class="num" id="rcCover2" type="number" step="0.5" min="0"></label><label class="f"><span>φ<sub>b</sub></span><input class="num" id="phiRb" type="number" step="0.05" min="0" max="1"></label></div>
         <div class="plot rc-plot"><div class="cap"><strong>A<sub>s</sub> ที่ต้องการ (cm²)</strong><span class="rt"><span class="lg"><i style="background:var(--moment)"></i>เหล็กล่าง (M+)</span><span class="lg"><i style="background:var(--defl)"></i>เหล็กบน (M−)</span><span class="tag">factored load</span></span></div><svg id="sas"></svg></div>
         <div id="rcMSum"></div>
-        <p class="hint">SR24 f<sub>y</sub> = 2,400 · SD40 = 4,000 · SD50 = 5,000 ksc · d′ = ระยะจากผิวคอนกรีตถึงศูนย์กลางเหล็กรับแรงดึง</p>
+        <p class="hint">φ ตาม ACI 318: φ<sub>b</sub> = 0.90 (tension-controlled), φ<sub>v</sub> = 0.75 · SR24 f<sub>y</sub> = 2,400 · SD40 = 4,000 · SD50 = 5,000 ksc · d′ = ระยะจากผิวคอนกรีตถึงศูนย์กลางเหล็กรับแรงดึง</p>
       </section>
       <section class="box" id="steelBox" hidden>
         <h2>ตรวจสอบหน้าตัดเหล็ก — AISC 360-16 LRFD <span class="tag">factored load</span></h2>
@@ -276,8 +279,10 @@ main{display:flex;flex-direction:column;gap:12px;min-width:0}
           <label class="f"><span>F<sub>y</sub> (ksc)</span><input class="num" id="Fy" type="number" step="50" min="0"></label>
           <label class="f"><span>L<sub>b</sub></span><input class="num" id="Lb" type="number" step="0.1" min="0"></label>
           <label class="f"><span>C<sub>b</sub></span><input class="num" id="Cb" type="number" step="0.05" min="1"></label>
+          <label class="f"><span>φ<sub>v</sub></span><input class="num" id="phiSv" type="number" step="0.05" min="0" max="1"></label>
+          <label class="f"><span>φ<sub>b</sub></span><input class="num" id="phiSb" type="number" step="0.05" min="0" max="1"></label>
         </div>
-        <p class="hint">L<sub>b</sub> = ระยะค้ำยันด้านข้าง (m) · C<sub>b</sub> = 1.0 conservative · เลือก "กรอกค่าเอง" เพื่อใส่ F<sub>y</sub> อื่น</p>
+        <p class="hint">L<sub>b</sub> = ระยะค้ำยันด้านข้าง (m) · C<sub>b</sub> = 1.0 conservative · เลือก "กรอกค่าเอง" เพื่อใส่ F<sub>y</sub> อื่น · φ ตาม AISC: φ<sub>b</sub> = 0.90, φ<sub>v</sub> = 0.90 (WF รีดร้อนที่ h/t<sub>w</sub> ≤ 2.24√(E/F<sub>y</sub>) ใช้ 1.00) · ลบค่า φ<sub>v</sub> ให้ว่างเพื่อกลับไปใช้ค่าตาม code</p>
         <div id="steelOut"></div>
       </section>
       <div class="plot"><div class="cap"><strong>Deflection, δ (cm)</strong><span class="rt"><span id="eiCap"></span><span class="tag">service load</span></span></div><svg id="sd"></svg></div>
@@ -426,7 +431,7 @@ const PRESETS={
   overhang:{L:8,s:[[0,'pin'],[6,'roller']],p:[[8,2]],d:[[0,6,1,1]],m:[[3,1.5]]},
   fixed:{L:6,s:[[0,'fixed'],[6,'fixed']],p:[[2,4]],d:[],m:[]}
 };
-let S={rcCover:5,fyMain:'SD40',fyStir:'SR24',Fy:2350,grade:'SM400',FyMan:2350,Cb:1,secUnit:'cm',cSwap2:true,L:10,E:233928,I:260417,Emode:'concrete',fc:240,Eman:233928,Itype:'rect',Iman:260417,sec:{},snap:0.05,flip:false,tool:'pin',proj:'',member:'',by:'',supports:[],points:[],dists:[],moments:[]};
+let S={phiRv:0.75,phiRb:0.9,phiSb:0.9,phiSv:'',rcCover:5,fyMain:'SD40',fyStir:'SR24',Fy:2350,grade:'SM400',FyMan:2350,Cb:1,secUnit:'cm',cSwap2:true,L:10,E:233928,I:260417,Emode:'concrete',fc:240,Eman:233928,Itype:'rect',Iman:260417,sec:{},snap:0.05,flip:false,tool:'pin',proj:'',member:'',by:'',supports:[],points:[],dists:[],moments:[]};
 function loadPreset(k){const p=PRESETS[k];S.L=p.L;
   S.supports=p.s.map(([x,type])=>({id:nid(),x,type}));S.points=p.p.map(([x,P])=>({id:nid(),x,P,f:1}));
   S.dists=p.d.map(([a,b,w1,w2])=>({id:nid(),a,b,w1,w2,f:1}));S.moments=p.m.map(([x,M])=>({id:nid(),x,M,f:1}));}
@@ -563,11 +568,11 @@ function steelCheck(){
   let P;
   if(t==='pipe'){const D=v.D,d=D-2*v.t,I=Math.PI/64*(D**4-d**4),A=Math.PI/4*(D*D-d*d);P={A,Ix:I,Iy:I,Stop:I/(D/2),Sbot:I/(D/2),Z:(D**3-d**3)/6,rx:Math.sqrt(I/A),ry:Math.sqrt(I/A),H:D};}
   else P=rectProps(secRects(t,v));
-  const Sx=Math.min(P.Stop,P.Sbot),Mp=Fy*P.Z,My=Fy*Sx,rows=[],notes=[];let Vn,phiV=0.9,shearTxt,Mn,gov='Yielding',simple=false;
+  const Sx=Math.min(P.Stop,P.Sbot),Mp=Fy*P.Z,My=Fy*Sx,rows=[],notes=[];let Vn,phiV=0.9,phiCode=null,shearTxt,Mn,gov='Yielding',simple=false;
   const lim=(name,lam,lp,lr)=>{rows.push({name,lam,lp,lr,cls:lam<=lp?'Compact':lr==null||lam<=lr?'Noncompact':'Slender'});};
   // ---- shear ----
   if(t==='wf'||t==='c'){const h=v.H-2*v.tf,lam=h/v.tw,Aw=v.H*v.tw;
-    if(t==='wf'&&lam<=2.24*rt){phiV=1.0;Vn=0.6*Fy*Aw;shearTxt=`h/tw = ${fmt(lam,1)} ≤ 2.24√(E/Fy) → φv = 1.0, Cv1 = 1`;}
+    if(t==='wf'&&lam<=2.24*rt){phiV=1.0;phiCode=1.0;Vn=0.6*Fy*Aw;shearTxt=`h/tw = ${fmt(lam,1)} ≤ 2.24√(E/Fy) → φv = 1.0, Cv1 = 1`;}
     else{const a=1.10*Math.sqrt(5.34*ES/Fy),cv=lam<=a?1:a/lam;Vn=0.6*Fy*Aw*cv;shearTxt=`h/tw = ${fmt(lam,1)}, kv = 5.34 → Cv1 = ${fmt(cv,3)}`;}
     shearTxt=`Aw = d·tw = ${fmt(Aw,2)} cm² · `+shearTxt;}
   else if(t==='box'){const h=v.H-3*v.t,lam=h/v.t,Aw=2*h*v.t,cv=Cv2(lam,5,Fy);Vn=0.6*Fy*Aw*cv;shearTxt=`Aw = 2ht = ${fmt(Aw,2)} cm² (h = H − 3t) · h/t = ${fmt(lam,1)} → Cv2 = ${fmt(cv,3)}`;}
@@ -621,9 +626,10 @@ function steelCheck(){
     notes.push('ตรวจแบบง่าย Mn = Fy·S<sub>min</sub> ไม่รวม LTB และ local buckling — ใช้ได้เมื่อมีค้ำยันด้านข้างพอ ควรตรวจละเอียดตาม '+(t==='ch'?'AISI S100':t==='l'?'AISC F10':'AISC F9'));
   }
   const Mu=Math.max(...R.samples.map(s=>Math.abs(s.M))),Vu=Math.max(...R.samples.map(s=>Math.abs(s.V)));
-  const phiM=0.9*Mn/1e5,phiVn=phiV*Vn/1000;
+  const phiB=phiOf(S.phiSb,0.9),phiVcode=phiV;phiV=S.phiSv===''||S.phiSv==null?phiV:phiOf(S.phiSv,phiV);
+  const phiM=phiB*Mn/1e5,phiVn=phiV*Vn/1000;
   if(S.Emode!=='steel')notes.push('E ที่เลือกไม่ใช่เหล็กรูปพรรณ — deflection ยังใช้ค่า E ตามที่เลือก');
-  return {P,Sx,Fy,Lb,Cb,Mp,My,Mn,phiM,Mu,Vn,phiV,phiVn,Vu,gov,shearTxt,rows,notes,simple,rM:Mu/phiM,rV:Vu/phiVn};
+  return {P,Sx,Fy,Lb,Cb,Mp,My,Mn,phiB,phiVcode,phiM,Mu,Vn,phiV,phiVn,Vu,gov,shearTxt,rows,notes,simple,rM:Mu/phiM,rV:Vu/phiVn};
 }
 function steelRatio(r,label,dem,cap,u,phiTxt){const ok=r<=1;return `<div class="chk-card"><div class="ck-h"><b>${label}</b><span class="chip ${ok?'pass':'fail'}">${ok?'ผ่าน':'ไม่ผ่าน'}</span></div>
   <div class="ck-n"><div><span>${dem}</span></div><div><span>${cap}</span></div></div>
@@ -636,16 +642,17 @@ function syncGrade(){if(!STEEL.includes(S.Itype))return;const g=GRADES[gradeGrou
   const cur=g.find(x=>x[0]===S.grade);S.Fy=cur?cur[1]:+S.FyMan;
   const sel=$('#grade');sel.innerHTML=g.map(([n,f])=>`<option value="${n}">${n}</option>`).join('')+'<option value="custom">กรอกค่าเอง</option>';sel.value=S.grade;
   const fy=$('#Fy');fy.readOnly=S.grade!=='custom';if(document.activeElement!==fy)fy.value=S.Fy;}
-function renderSteel(){syncGrade();
+function renderSteel(){syncGrade();{const sb=$('#phiSb'),sv=$('#phiSv');if(document.activeElement!==sb)sb.value=S.phiSb;if(document.activeElement!==sv)sv.value=S.phiSv;}
   const box=$('#steelBox');const show=STEEL.includes(S.Itype)&&R.stable;box.hidden=!show;if(!show)return;
   const c=steelCheck(),out=$('#steelOut');
+  if(c&&!c.err)$('#phiSv').placeholder=c.phiVcode.toFixed(2)+' (code)';
   if(!c||c.err){out.innerHTML=`<div class="empty">${c?c.err:''}</div>`;return;}
   const sp=c.P,same=Math.abs(sp.Stop-sp.Sbot)<1e-6*sp.Stop;
   const prop=[['A',sp.A,'cm²'],['I<sub>x</sub>',sp.Ix,'cm⁴'],...(same?[['S<sub>x</sub>',sp.Stop,'cm³']]:[['S<sub>x,top</sub>',sp.Stop,'cm³'],['S<sub>x,bot</sub>',sp.Sbot,'cm³']]),['Z<sub>x</sub>',sp.Z,'cm³'],['r<sub>y</sub>',sp.ry,'cm'],...(sp.extra||[])];
   out.innerHTML=`<div class="steel-grid">
     <div class="chk-card"><div class="ck-h"><b>Section properties</b></div><table class="kv">${prop.map(([k,v,u])=>`<tr><td class="t">${k}</td><td>${fmt(v,v>=1000?0:2)}</td><td class="t" style="text-align:left;color:var(--muted)">${u}</td></tr>`).join('')}</table></div>
-    ${steelRatio(c.rV,'Shear','V<sub>u</sub> = '+fmt(c.Vu,3)+' tonf','φ<sub>v</sub>V<sub>n</sub> = '+fmt(c.phiVn,3)+' tonf','tonf',`· φ<sub>v</sub> = ${c.phiV.toFixed(1)}<br><small>${c.shearTxt}</small>`)}
-    ${steelRatio(c.rM,'Moment','M<sub>u</sub> = '+fmt(c.Mu,3)+' tonf·m','φ<sub>b</sub>M<sub>n</sub> = '+fmt(c.phiM,3)+' tonf·m','tonf·m',`· φ<sub>b</sub> = 0.9<br><small>ควบคุมโดย ${c.gov} · M<sub>p</sub> = ${fmt(c.Mp/1e5,3)} t·m</small>`)}
+    ${steelRatio(c.rV,'Shear','V<sub>u</sub> = '+fmt(c.Vu,3)+' tonf','φ<sub>v</sub>V<sub>n</sub> = '+fmt(c.phiVn,3)+' tonf','tonf',`· φ<sub>v</sub> = ${fmt(c.phiV,2)}<br><small>${c.shearTxt}</small>`)}
+    ${steelRatio(c.rM,'Moment','M<sub>u</sub> = '+fmt(c.Mu,3)+' tonf·m','φ<sub>b</sub>M<sub>n</sub> = '+fmt(c.phiM,3)+' tonf·m','tonf·m',`· φ<sub>b</sub> = ${fmt(c.phiB,2)}<br><small>ควบคุมโดย ${c.gov} · M<sub>p</sub> = ${fmt(c.Mp/1e5,3)} t·m</small>`)}
   </div>
   ${c.rows.length?`<div class="scroll"><table class="kv"><tr><th>Slenderness</th><th>λ</th><th>λ<sub>p</sub></th><th>λ<sub>r</sub></th><th>ผล</th></tr>${c.rows.map(r=>`<tr><td class="t">${r.name}</td><td>${fmt(r.lam,2)}</td><td>${fmt(r.lp,2)}</td><td>${r.lr==null?'—':fmt(r.lr,2)}</td><td class="t">${r.cls}</td></tr>`).join('')}</table></div>`:''}
   ${c.notes.length?`<p class="hint">${c.notes.join(' · ')}</p>`:''}`;
@@ -665,34 +672,38 @@ function steelReportHTML(n){
     <tr><td class="t">L<sub>b</sub></td><td>${fmt(c.Lb/100,2)}</td><td class="t l">m</td></tr><tr><td class="t">C<sub>b</sub></td><td>${fmt(c.Cb,2)}</td><td class="t l"></td></tr></table>
     ${c.rows.length?`<table style="margin-top:6px"><tr><th class="l">Slenderness</th><th>λ</th><th>λp</th><th>λr</th><th class="l">ผล</th></tr>${c.rows.map(r=>`<tr><td class="t">${r.name}</td><td>${fmt(r.lam,2)}</td><td>${fmt(r.lp,2)}</td><td>${r.lr==null?'—':fmt(r.lr,2)}</td><td class="t l">${r.cls}</td></tr>`).join('')}</table>`:''}</div></div>
   <table style="margin-top:8px"><tr><th class="l">รายการ</th><th>Demand</th><th>Capacity</th><th>Ratio</th><th class="l">ผล</th></tr>
-    <tr><td class="t">Shear (φ<sub>v</sub> = ${c.phiV.toFixed(1)})</td><td>V<sub>u</sub> = ${fmt(c.Vu,3)} t</td><td>φV<sub>n</sub> = ${fmt(c.phiVn,3)} t</td><td>${fmt(c.rV,3)}</td><td class="t l">${ok(c.rV)}</td></tr>
-    <tr><td class="t">Moment (φ<sub>b</sub> = 0.9)</td><td>M<sub>u</sub> = ${fmt(c.Mu,3)} t·m</td><td>φM<sub>n</sub> = ${fmt(c.phiM,3)} t·m</td><td>${fmt(c.rM,3)}</td><td class="t l">${ok(c.rM)}</td></tr></table>
+    <tr><td class="t">Shear (φ<sub>v</sub> = ${fmt(c.phiV,2)})</td><td>V<sub>u</sub> = ${fmt(c.Vu,3)} t</td><td>φV<sub>n</sub> = ${fmt(c.phiVn,3)} t</td><td>${fmt(c.rV,3)}</td><td class="t l">${ok(c.rV)}</td></tr>
+    <tr><td class="t">Moment (φ<sub>b</sub> = ${fmt(c.phiB,2)})</td><td>M<sub>u</sub> = ${fmt(c.Mu,3)} t·m</td><td>φM<sub>n</sub> = ${fmt(c.phiM,3)} t·m</td><td>${fmt(c.rM,3)}</td><td class="t l">${ok(c.rM)}</td></tr></table>
   <p style="margin-top:6px">Shear: ${c.shearTxt} · Moment ควบคุมโดย ${c.gov}, M<sub>p</sub> = ${fmt(c.Mp/1e5,3)} t·m</p>
   ${c.notes.length?`<p style="color:#5a6672">${c.notes.join(' · ')}</p>`:''}</div>`;
 }
-$('#steelBox').addEventListener('input',e=>{const t=e.target;if(t.id==='grade'){S.grade=t.value;save();renderSteel();return;}
+$('#steelBox').addEventListener('input',e=>{const t=e.target;
+  if(t.id==='phiSb'){const v=parseFloat(t.value);if(isNaN(v))return;S.phiSb=v;save();renderSteel();return;}
+  if(t.id==='phiSv'){if(t.value.trim()===''){S.phiSv='';}else{const v=parseFloat(t.value);if(isNaN(v))return;S.phiSv=v;}save();renderSteel();return;}if(t.id==='grade'){S.grade=t.value;save();renderSteel();return;}
   if(t.id==='Fy'){if(S.grade!=='custom')return;const v=parseFloat(t.value);if(isNaN(v))return;S.FyMan=v;save();renderSteel();return;}
   if(['Lb','Cb'].includes(t.id)){let v=parseFloat(t.value);if(isNaN(v))return;if(t.id==='Lb')v=clampL(v);S[t.id]=v;save();renderSteel();}});
 
 /* ---------- RC beam design — ACI 318 strength design (units: kg, cm) ---------- */
 const RB={SR24:2400,SD40:4000,SD50:5000};
+const phiOf=(v,d)=>{const x=parseFloat(v);return x>0&&x<=1?x:d;};
 const rcOn=()=>S.Emode==='concrete'&&S.Itype==='rect';
 function rcParams(){
   const v=secVals('rect'),b=+v.b,h=+v.h,fc=+S.fc,dc=+S.rcCover,d=h-dc;
   const fy=RB[S.fyMain]||4000,fytRaw=RB[S.fyStir]||2400,fyt=Math.min(fytRaw,4200);
   if(!(b>0&&h>0&&fc>0&&d>0))return {err:'ตรวจค่า b, h, fc′ และระยะ d′'};
   const sq=Math.sqrt(fc),b1=Math.min(0.85,Math.max(0.65,0.85-0.05*(fc-280)/70));
-  const Vc=0.53*sq*b*d,phiVc=0.75*Vc,AvMin=Math.max(0.2*sq,3.5)*b/fyt; // cm²/cm
+  const phV=phiOf(S.phiRv,0.75),phB=phiOf(S.phiRb,0.9);
+  const Vc=0.53*sq*b*d,phiVc=phV*Vc,AvMin=Math.max(0.2*sq,3.5)*b/fyt; // cm²/cm
   const rhoTC=0.85*b1*fc/fy*0.003/(0.003+0.005),AsMin=Math.max(0.8*sq/fy,14/fy)*b*d,AsMax=rhoTC*b*d;
   const VsMax=2.1*sq*b*d;
   const asReq=Mt=>{const Mu=Math.abs(Mt)*1e5;if(Mu<1e-6)return {As:0,ok:true};
-    const Rn=Mu/(0.9*b*d*d),disc=1-2*Rn/(0.85*fc);if(disc<0)return {As:NaN,ok:false};
+    const Rn=Mu/(phB*b*d*d),disc=1-2*Rn/(0.85*fc);if(disc<0)return {As:NaN,ok:false};
     const As=0.85*fc/fy*(1-Math.sqrt(disc))*b*d;return {As,ok:As<=AsMax+1e-9};};
   const avReq=Vt=>{const Vu=Math.abs(Vt)*1000;
     if(Vu<=phiVc/2)return {Av:0,ok:true,zone:0};
     if(Vu<=phiVc)return {Av:AvMin*100,ok:true,zone:1};
-    const Vs=Vu/0.75-Vc;return {Av:Math.max(Vs/(fyt*d),AvMin)*100,ok:Vs<=VsMax,zone:2,Vs};};
-  return {b,h,d,dc,fc,fy,fyt,fytRaw,b1,Vc,phiVc,AvMin:AvMin*100,AsMin,AsMax,rhoTC,VsMax,asReq,avReq};
+    const Vs=Vu/phV-Vc;return {Av:Math.max(Vs/(fyt*d),AvMin)*100,ok:Vs<=VsMax,zone:2,Vs};};
+  return {phV,phB,b,h,d,dc,fc,fy,fyt,fytRaw,b1,Vc,phiVc,AvMin:AvMin*100,AsMin,AsMax,rhoTC,VsMax,asReq,avReq};
 }
 function rcCalc(){
   if(!rcOn()||!R.stable)return null;const p=rcParams();if(p.err)return p;
@@ -700,7 +711,7 @@ function rcCalc(){
   let bot={v:0,x:0},top={v:0,x:0},av={v:0,x:0},failM=false,failV=false,needV=false;
   sm.forEach((s,i)=>{const a=p.asReq(s.M),q=p.avReq(s.V);if(!a.ok)failM=true;if(!q.ok)failV=true;if(q.zone===2)needV=true;
     if(s.M>0&&a.As>bot.v)bot={v:a.As,x:s.x};if(s.M<0&&a.As>top.v)top={v:a.As,x:s.x};if(q.Av>av.v)av={v:q.Av,x:s.x};});
-  let vx=0,Vu=0,mPos=null,mNeg=null;sm.forEach(s=>{if(Math.abs(s.V)>Vu){Vu=Math.abs(s.V);vx=s.x;}if(s.M>0&&(!mPos||s.M>mPos.M))mPos={M:s.M,x:s.x};if(s.M<0&&(!mNeg||s.M<mNeg.M))mNeg={M:s.M,x:s.x};});const VsAt=Vu*1000/0.75-p.Vc;
+  let vx=0,Vu=0,mPos=null,mNeg=null;sm.forEach(s=>{if(Math.abs(s.V)>Vu){Vu=Math.abs(s.V);vx=s.x;}if(s.M>0&&(!mPos||s.M>mPos.M))mPos={M:s.M,x:s.x};if(s.M<0&&(!mNeg||s.M<mNeg.M))mNeg={M:s.M,x:s.x};});const VsAt=Vu*1000/p.phV-p.Vc;
   const sMax=Math.min(VsAt>1.06*Math.sqrt(p.fc)*p.b*p.d?p.d/4:p.d/2,VsAt>1.06*Math.sqrt(p.fc)*p.b*p.d?30:60);
   return {...p,As,Av,bot,top,av,failM,failV,needV,Vu,vx,mPos,mNeg,sMax,hasNaN:As.some(a=>!isFinite(a.v))};
 }
@@ -720,15 +731,15 @@ function rcPlotMarkup(id,c,W){
   return {...m,g};
 }
 function rcRowsV(c){
-  const sq=Math.sqrt(c.fc),VsU=Math.max(0,c.Vu*1000/0.75-c.Vc),AvU=c.avReq(c.Vu);
+  const sq=Math.sqrt(c.fc),VsU=Math.max(0,c.Vu*1000/c.phV-c.Vc),AvU=c.avReq(c.Vu);
   return [
     ['d','h − d′',`${fmt(c.h,1)} − ${fmt(c.dc,1)}`,fmt(c.d,1),'cm'],
     ['V<sub>c</sub>','0.53√fc′·b·d',`0.53 × √${fmtI(c.fc)} × ${fmt(c.b,1)} × ${fmt(c.d,1)}`,fmt(c.Vc/1000,3),'tonf'],
-    ['φV<sub>c</sub>','0.75·V<sub>c</sub>','',fmt(c.phiVc/1000,3),'tonf'],
+    ['φV<sub>c</sub>','φ<sub>v</sub>·V<sub>c</sub>',`${fmt(c.phV,2)} × ${fmt(c.Vc/1000,3)}`,fmt(c.phiVc/1000,3),'tonf'],
     ['φV<sub>c</sub>/2','','',fmt(c.phiVc/2000,3),'tonf'],
     ['(A<sub>v</sub>/s)<sub>min</sub>','max(0.2√fc′, 3.5)·b/f<sub>yt</sub>',`max(${fmt(0.2*sq,2)}, 3.5) × ${fmt(c.b,1)} / ${fmtI(c.fyt)}`,fmt(c.AvMin,2),'cm²/m'],
     ['V<sub>u,max</sub>','จากกราฟ',`ที่ x = ${fmt(c.vx)} m`,fmt(c.Vu,3),'tonf'],
-    ['V<sub>s</sub>','V<sub>u</sub>/φ − V<sub>c</sub>',`${fmt(c.Vu,3)}/0.75 − ${fmt(c.Vc/1000,3)}`,fmt(VsU/1000,3),'tonf'],
+    ['V<sub>s</sub>','V<sub>u</sub>/φ − V<sub>c</sub>',`${fmt(c.Vu,3)}/${fmt(c.phV,2)} − ${fmt(c.Vc/1000,3)}`,fmt(VsU/1000,3),'tonf'],
     ['V<sub>s,max</sub>','2.1√fc′·b·d','',fmt(c.VsMax/1000,3),'tonf'],
     ['A<sub>v</sub>/s','V<sub>s</sub>/(f<sub>yt</sub>·d) ≥ (A<sub>v</sub>/s)<sub>min</sub>',AvU.zone===0?'V<sub>u</sub> ≤ φV<sub>c</sub>/2 ไม่ต้องเสริม':AvU.zone===1?'V<sub>u</sub> ≤ φV<sub>c</sub> ใช้ค่าขั้นต่ำ':`${fmt(VsU,0)} / (${fmtI(c.fyt)} × ${fmt(c.d,1)}) × 100`,fmt(AvU.Av,2),'cm²/m'],
     ['s<sub>max</sub>',VsU>1.06*sq*c.b*c.d?'min(d/4, 30 cm)':'min(d/2, 60 cm)','',fmt(c.sMax,1),'cm']];
@@ -738,10 +749,10 @@ function rcRowsM(c){
     ['A<sub>s,min</sub>','max(0.8√fc′/f<sub>y</sub>, 14/f<sub>y</sub>)·b·d','',fmt(c.AsMin,2),'cm²'],
     ['A<sub>s,max</sub>','0.85β<sub>1</sub>fc′/f<sub>y</sub> × 3/8 × b·d','ε<sub>t</sub> = 0.005 (tension-controlled)',fmt(c.AsMax,2),'cm²']];
   [['M+ (เหล็กล่าง)',c.mPos],['M− (เหล็กบน)',c.mNeg]].forEach(([lab,m])=>{if(!m||Math.abs(m.M)<1e-9)return;
-    const Mu=Math.abs(m.M)*1e5,Rn=Mu/(0.9*c.b*c.d*c.d),disc=1-2*Rn/(0.85*c.fc),rho=disc<0?NaN:0.85*c.fc/c.fy*(1-Math.sqrt(disc)),As=rho*c.b*c.d;
+    const Mu=Math.abs(m.M)*1e5,Rn=Mu/(c.phB*c.b*c.d*c.d),disc=1-2*Rn/(0.85*c.fc),rho=disc<0?NaN:0.85*c.fc/c.fy*(1-Math.sqrt(disc)),As=rho*c.b*c.d;
     rows.push([`<b>${lab}</b>`,'',`ที่ x = ${fmt(m.x)} m`,'','']);
     rows.push(['M<sub>u</sub>','จากกราฟ','',fmt(Math.abs(m.M),3),'tonf·m']);
-    rows.push(['R<sub>n</sub>','M<sub>u</sub>/(φ·b·d²), φ = 0.9',`${fmt(Mu,0)} / (0.9 × ${fmt(c.b,1)} × ${fmt(c.d,1)}²)`,fmt(Rn,2),'ksc']);
+    rows.push(['R<sub>n</sub>','M<sub>u</sub>/(φ<sub>b</sub>·b·d²)',`${fmt(Mu,0)} / (${fmt(c.phB,2)} × ${fmt(c.b,1)} × ${fmt(c.d,1)}²)`,fmt(Rn,2),'ksc']);
     rows.push(['ρ','0.85fc′/f<sub>y</sub>·(1 − √(1 − 2R<sub>n</sub>/0.85fc′))','',isFinite(rho)?rho.toFixed(5):'หาค่าไม่ได้','']);
     rows.push(['A<sub>s</sub>','ρ·b·d',isFinite(As)&&As>c.AsMax?'เกิน A<sub>s,max</sub>':'',isFinite(As)?fmt(As,2):'—','cm²']);});
   return rows;
@@ -749,7 +760,7 @@ function rcRowsM(c){
 const rcTable=rows=>`<div class="scroll"><table class="kv calc-t"><tr><th>รายการ</th><th style="text-align:left">สูตร</th><th style="text-align:left">แทนค่า</th><th>ค่า</th><th style="text-align:left">หน่วย</th></tr>${rows.map(r=>`<tr><td class="t">${r[0]}</td><td class="t" style="text-align:left">${r[1]}</td><td class="t" style="text-align:left;color:var(--muted)">${r[2]}</td><td>${r[3]}</td><td class="t" style="text-align:left;color:var(--muted)">${r[4]}</td></tr>`).join('')}</table></div>`;
 function renderRC(){
   const on=rcOn()&&R.stable;$('#rcVBox').hidden=!on;$('#rcMBox').hidden=!on;if(!on)return;
-  ['rcCover','rcCover2'].forEach(id=>{const el=$('#'+id);if(document.activeElement!==el)el.value=S.rcCover;});$('#fyMain').value=S.fyMain;$('#fyStir').value=S.fyStir;
+  ['rcCover','rcCover2'].forEach(id=>{const el=$('#'+id);if(document.activeElement!==el)el.value=S.rcCover;});[['phiRv',S.phiRv],['phiRb',S.phiRb]].forEach(([id,v])=>{const el=$('#'+id);if(document.activeElement!==el)el.value=v;});$('#fyMain').value=S.fyMain;$('#fyStir').value=S.fyStir;
   const c=rcCalc();
   if(!c||c.err){$('#rcVSum').innerHTML=$('#rcMSum').innerHTML=`<div class="empty">${c?c.err:''}</div>`;['sas','sav'].forEach(id=>{$('#'+id).innerHTML='';});return;}
   ['sas','sav'].forEach(id=>{const svg=$('#'+id),W=plotW(svg),m=rcPlotMarkup(id,c,W);
@@ -767,6 +778,7 @@ function rcMomentReport(n,imgs){if(!rcOn())return '';const c=rcCalc();if(!c||c.e
   return `<div class="rs"><h3>${n} เหล็กเสริมรับโมเมนต์ A<sub>s</sub> (cm²) — ACI 318 · ${S.fyMain} <b class="${c.failM?'bad':'ok'}">${c.failM?'NG':'OK'}</b></h3><img src="${imgs.sas}" alt=""><div class="cap">สีส้ม = เหล็กล่าง (M+) · สีน้ำเงิน = เหล็กบน (M−)</div>${rcRepTable(rcRowsM(c))}</div>`;}
 ['rcVBox','rcMBox'].forEach(b=>$('#'+b).addEventListener('input',e=>{const t=e.target;
   if(t.id==='fyMain'||t.id==='fyStir'){S[t.id]=t.value;save();renderRC();return;}
+  if(t.id==='phiRv'||t.id==='phiRb'){const v=parseFloat(t.value);if(isNaN(v))return;S[t.id]=v;save();renderRC();return;}
   if(t.id==='rcCover'||t.id==='rcCover2'){const v=parseFloat(t.value);if(isNaN(v))return;S.rcCover=v;save();renderRC();}}));
 
 
