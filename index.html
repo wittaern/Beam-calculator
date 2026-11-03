@@ -84,6 +84,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 #steelBox .kv td{font-size:12.5px;padding:3px 6px}
 #rcVBox .tag,#rcMBox .tag{font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0;font-size:12px}
 .rc-plot{border-color:var(--line)}
+.lg{display:inline-flex;align-items:center;gap:5px}
+.lg i{width:10px;height:10px;border-radius:2px;display:inline-block;opacity:.75}
 .box.rc h2{gap:8px}
 .calc-t td{font-size:12.5px!important;padding:4px 6px!important;white-space:nowrap}
 .calc-t th{white-space:nowrap}
@@ -263,7 +265,7 @@ main{display:flex;flex-direction:column;gap:12px;min-width:0}
       <section class="box rc" id="rcMBox" hidden>
         <h2>เหล็กเสริมรับโมเมนต์ — ACI 318 <span id="rcMChip"></span></h2>
         <div class="steel-in"><label class="f"><span>เกรดเหล็กเสริมหลัก</span><select id="fyMain"><option value="SR24">SR24</option><option value="SD40">SD40</option><option value="SD50">SD50</option></select></label><label class="f"><span>d′ (cm)</span><input class="num" id="rcCover2" type="number" step="0.5" min="0"></label></div>
-        <div class="plot rc-plot"><div class="cap"><strong>A<sub>s</sub> ที่ต้องการ (cm²)</strong><span class="rt"><span>+ = เหล็กล่าง · − = เหล็กบน</span><span class="tag">factored load</span></span></div><svg id="sas"></svg></div>
+        <div class="plot rc-plot"><div class="cap"><strong>A<sub>s</sub> ที่ต้องการ (cm²)</strong><span class="rt"><span class="lg"><i style="background:var(--moment)"></i>เหล็กล่าง (M+)</span><span class="lg"><i style="background:var(--defl)"></i>เหล็กบน (M−)</span><span class="tag">factored load</span></span></div><svg id="sas"></svg></div>
         <div id="rcMSum"></div>
         <p class="hint">SR24 f<sub>y</sub> = 2,400 · SD40 = 4,000 · SD50 = 5,000 ksc · d′ = ระยะจากผิวคอนกรีตถึงศูนย์กลางเหล็กรับแรงดึง</p>
       </section>
@@ -694,7 +696,7 @@ function rcParams(){
 }
 function rcCalc(){
   if(!rcOn()||!R.stable)return null;const p=rcParams();if(p.err)return p;
-  const sm=R.samples,As=sm.map(s=>({x:s.x,v:Math.sign(s.M)*(p.asReq(s.M).As)})),Av=sm.map(s=>({x:s.x,v:p.avReq(s.V).Av}));
+  const sm=R.samples,As=sm.map(s=>({x:s.x,v:p.asReq(s.M).As,top:s.M<0})),Av=sm.map(s=>({x:s.x,v:p.avReq(s.V).Av}));
   let bot={v:0,x:0},top={v:0,x:0},av={v:0,x:0},failM=false,failV=false,needV=false;
   sm.forEach((s,i)=>{const a=p.asReq(s.M),q=p.avReq(s.V);if(!a.ok)failM=true;if(!q.ok)failV=true;if(q.zone===2)needV=true;
     if(s.M>0&&a.As>bot.v)bot={v:a.As,x:s.x};if(s.M<0&&a.As>top.v)top={v:a.As,x:s.x};if(q.Av>av.v)av={v:q.Av,x:s.x};});
@@ -703,9 +705,15 @@ function rcCalc(){
   return {...p,As,Av,bot,top,av,failM,failV,needV,Vu,vx,mPos,mNeg,sMax,hasNaN:As.some(a=>!isFinite(a.v))};
 }
 function rcPlotMarkup(id,c,W){
-  if(id==='sas'){const pts=c.As.map(a=>({x:a.x,v:isFinite(a.v)?a.v:0}));const m=diagramMarkup(pts,'var(--moment)',W,{flip:S.flip,h:170});
-    let g=m.g;[c.AsMin,-c.AsMin].forEach(v=>{const y=m.sy(v*m.sgn);if(y>18&&y<m.H-18)g+=ln(PL,y,W-PR,y,'var(--muted)',1,'stroke-dasharray="5 4"');});
-    const yb=m.sy(c.AsMin*m.sgn);if(yb>18&&yb<m.H-18)g+=tx(W-PR-4,yb-4,`As,min = ${fmt(c.AsMin,2)}`,'var(--muted)','end');
+  if(id==='sas'){const pts=c.As.map(a=>({x:a.x,v:isFinite(a.v)?a.v:0}));const m=diagramMarkup(pts,'var(--moment)',W,{h:170});
+    // top steel (M−) regions drawn over in a second colour; values stay positive
+    const sx=sxF(W),y0=m.sy(0);let ov='',run=[];
+    const flush=()=>{if(run.length>1){let d=`M${sx(run[0].x).toFixed(2)} ${y0}`;run.forEach(q=>{d+=` L${sx(q.x).toFixed(2)} ${m.sy(q.v).toFixed(2)}`;});d+=` L${sx(run[run.length-1].x).toFixed(2)} ${y0}Z`;
+      ov+=`<path d="${d}" style="fill:var(--defl);fill-opacity:.2;stroke:var(--defl);stroke-width:1.8;stroke-linejoin:round"/>`;}run=[];};
+    c.As.forEach((a,i)=>{if(a.top){if(!run.length&&i>0)run.push(pts[i-1]);run.push(pts[i]);}else if(run.length){run.push(pts[i]);flush();}});flush();
+    const cut=m.g.indexOf('<circle');let g=cut<0?m.g+ov:m.g.slice(0,cut)+ov+m.g.slice(cut);
+    {const y=m.sy(c.AsMin);if(y>18&&y<m.H-18)g+=ln(PL,y,W-PR,y,'var(--muted)',1,'stroke-dasharray="5 4"');}
+    const yb=m.sy(c.AsMin);if(yb>18&&yb<m.H-18)g+=tx(W-PR-4,yb-4,`As,min = ${fmt(c.AsMin,2)}`,'var(--muted)','end');
     return {...m,g};}
   const m=diagramMarkup(c.Av,'var(--shear)',W,{h:150});let g=m.g;
   if(c.AvMin>0){const y=m.sy(c.AvMin);if(y>18&&y<m.H-18){g+=ln(PL,y,W-PR,y,'var(--muted)',1,'stroke-dasharray="5 4"');g+=tx(W-PR-4,y-4,`(Av/s)min = ${fmt(c.AvMin,2)}`,'var(--muted)','end');}}
@@ -756,7 +764,7 @@ const rcRepTable=rows=>`<table><tr><th class="l">รายการ</th><th clas
 function rcShearReport(n,imgs){if(!rcOn())return '';const c=rcCalc();if(!c||c.err||!imgs.sav)return '';
   return `<div class="rs"><h3>${n} เหล็กเสริมรับแรงเฉือน A<sub>v</sub>/s (cm²/m) — ACI 318 · ${S.fyStir} <b class="${c.failV?'bad':'ok'}">${c.failV?'NG':'OK'}</b></h3><img src="${imgs.sav}" alt="">${rcRepTable(rcRowsV(c))}</div>`;}
 function rcMomentReport(n,imgs){if(!rcOn())return '';const c=rcCalc();if(!c||c.err||!imgs.sas)return '';
-  return `<div class="rs"><h3>${n} เหล็กเสริมรับโมเมนต์ A<sub>s</sub> (cm²) — ACI 318 · ${S.fyMain} <b class="${c.failM?'bad':'ok'}">${c.failM?'NG':'OK'}</b></h3><img src="${imgs.sas}" alt=""><div class="cap">${S.flip?'วาดด้านรับแรงดึง':'บวก = เหล็กล่าง, ลบ = เหล็กบน'}</div>${rcRepTable(rcRowsM(c))}</div>`;}
+  return `<div class="rs"><h3>${n} เหล็กเสริมรับโมเมนต์ A<sub>s</sub> (cm²) — ACI 318 · ${S.fyMain} <b class="${c.failM?'bad':'ok'}">${c.failM?'NG':'OK'}</b></h3><img src="${imgs.sas}" alt=""><div class="cap">สีส้ม = เหล็กล่าง (M+) · สีน้ำเงิน = เหล็กบน (M−)</div>${rcRepTable(rcRowsM(c))}</div>`;}
 ['rcVBox','rcMBox'].forEach(b=>$('#'+b).addEventListener('input',e=>{const t=e.target;
   if(t.id==='fyMain'||t.id==='fyStir'){S[t.id]=t.value;save();renderRC();return;}
   if(t.id==='rcCover'||t.id==='rcCover2'){const v=parseFloat(t.value);if(isNaN(v))return;S.rcCover=v;save();renderRC();}}));
@@ -972,7 +980,7 @@ function drawHover(){
   ['sch','sv','sm','sd','sav','sas'].forEach(id=>{const svg=$('#'+id),g=document.getElementById('xh-'+id);if(!g)return;if((id==='sav'||id==='sas')&&(!rcp||rcp.err))return;const W=+svg.getAttribute('width'),H=+svg.getAttribute('height'),X=sxF(W)(x);
     let s=ln(X,6,X,H-6,'var(--accent)',1,'stroke-dasharray="3 3"');
     if(id==='sch'&&!drag){const rt=X>W-150;s+=`<text x="${rt?X-8:X+6}" y="${H-38}" style="fill:var(--accent);font-family:var(--f-body);font-size:11.5px" text-anchor="${rt?'end':'start'}">${udl?'ลากเพื่อกำหนดช่วง w':'+ '+toolName}</text>`;}
-    if(id!=='sch'&&svg._sy&&R.stable){const v=id==='sv'?V:id==='sm'?M:id==='sd'?dv:id==='sav'?rcp.avReq(V).Av:Math.sign(M)*(rcp.asReq(M).As||0);s+=`<circle cx="${X}" cy="${svg._sy(v*svg._sgn)}" r="3.5" style="fill:var(--panel);stroke:var(--accent);stroke-width:1.6"/>`;}
+    if(id!=='sch'&&svg._sy&&R.stable){const v=id==='sv'?V:id==='sm'?M:id==='sd'?dv:id==='sav'?rcp.avReq(V).Av:(rcp.asReq(M).As||0);s+=`<circle cx="${X}" cy="${svg._sy(v*svg._sgn)}" r="3.5" style="fill:var(--panel);stroke:var(--accent);stroke-width:1.6"/>`;}
     g.innerHTML=s;});
 }
 function xFromEvent(svg,e){const r=svg.getBoundingClientRect(),W=+svg.getAttribute('width');const px=(e.clientX-r.left)*W/r.width;return (px-PL)/(W-PL-PR)*R.L;}
