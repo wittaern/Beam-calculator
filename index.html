@@ -227,7 +227,7 @@ main{display:flex;flex-direction:column;gap:12px;min-width:0}
           <div class="calc" id="Eout"></div>
         </div>
         <div class="prop">
-          <label class="f">Moment of inertia, I (แกนหลัก, รับแรงแนวดิ่ง)
+          <label class="f">Moment of inertia, I <span id="Iax">(แกนแข็ง x-x, รับแรงแนวดิ่ง)</span>
             <select id="Itype">
               <option value="rect">หน้าตัดสี่เหลี่ยมผืนผ้า</option><option value="box">เหล็กกล่อง</option><option value="pipe">เหล็กท่อ</option>
               <option value="wf">เหล็ก WF (H-beam)</option><option value="c">เหล็กตัว C (รีดร้อน)</option><option value="l">เหล็กตัว L</option>
@@ -493,12 +493,18 @@ const SECS={
 function R0(x,y,w,h){return `M${x} ${y}h${w}v${h}h${-w}Z`;}
 function C0(cx,cy,r){return `M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;}
 function P0(pts){return 'M'+pts.map(p=>p.join(' ')).join('L')+'Z';}
-const secVals=t=>{const d=SECS[t].d;S.sec[t]=Object.assign({},d,S.sec[t]||{});return S.sec[t];};
+/* Bending axis: 'x' = strong axis (as drawn), 'y' = weak axis — section turned 90° (e.g. C laid flat, web on top, flanges down).
+   Weak-axis props are computed by transposing the rectangle model, so I, S, Z come out about the new horizontal axis. */
+const AXT=['box','wf','c','l','t','ch'];
+const isWeak=t=>AXT.includes(t)&&S.sec[t]&&S.sec[t].ax==='y';
+const orientRects=(t,v)=>{const rs=secRects(t,v);return isWeak(t)?rs.map(([x,y,w,h])=>[y,x,h,w]):rs;};
+const secVals=t=>{const d=SECS[t].d;S.sec[t]=Object.assign({},d,AXT.includes(t)?{ax:'x'}:{},S.sec[t]||{});return S.sec[t];};
 function secCalc(){
   if(S.Itype==='manual')return {I:+S.Iman,ok:+S.Iman>0};
   const def=SECS[S.Itype],v=secVals(S.Itype),nums=def.p.filter(p=>p[0]!=='o').map(p=>+v[p[0]]);
   if(nums.some(x=>!(x>0))||!def.ok(v))return {ok:false,I:NaN};
-  const k=def.u==='mm'?1e4:1,k2=def.u==='mm'?100:1;return {ok:true,I:def.I(v)/k,A:def.A(v)/k2,desc:def.desc(v)};
+  if(isWeak(S.Itype)){const P=rectProps(orientRects(S.Itype,v));return {ok:true,I:P.Ix,A:P.A,desc:def.desc(v)+' · ดัดรอบแกนอ่อน y-y (วางนอน)'};}
+  const k=def.u==='mm'?1e4:1,k2=def.u==='mm'?100:1;return {ok:true,I:def.I(v)/k,A:def.A(v)/k2,desc:def.desc(v)+(AXT.includes(S.Itype)?' · ดัดรอบแกนแข็ง x-x':'')};
 }
 function eCalc(){
   if(S.Emode==='concrete'){const f=+S.fc;return {ok:f>0,E:15100*Math.sqrt(Math.max(f,0)),desc:`คอนกรีต fc′ = ${S.fc} ksc → 15,100√fc′`};}
@@ -519,17 +525,21 @@ const IOPTS=[['rect','หน้าตัดสี่เหลี่ยมผื�
 const allowedI=()=>S.Emode==='concrete'?['rect']:S.Emode==='steel'?IOPTS.map(o=>o[0]).filter(k=>k!=='rect'):IOPTS.map(o=>o[0]);
 function fitItype(){const a=allowedI();if(!a.includes(S.Itype))S.Itype=a.includes('wf')?'wf':a[0];}
 function renderIin(){fitItype();const al=allowedI();$('#Itype').innerHTML=IOPTS.filter(o=>al.includes(o[0])).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');$('#Itype').value=S.Itype;const el=$('#Iin'),sk=$('#secsk');$('#secrow').style.gridTemplateColumns=S.Itype==='manual'?'minmax(0,1fr)':'';
+  $('#Iax').textContent=S.Itype==='manual'?'(รอบแกนที่ดัด)':isWeak(S.Itype)?'(แกนอ่อน y-y — หน้าตัดวางนอน)':'(แกนแข็ง x-x, รับแรงแนวดิ่ง)';
   if(S.Itype==='manual'){el.innerHTML=`<label class="f">I (cm⁴)<input class="num" id="Iman" type="number" step="100" min="0" value="${S.Iman}"></label>`;sk.hidden=true;$('#Inote').textContent='';return;}
   sk.hidden=false;const def=SECS[S.Itype],v=secVals(S.Itype);
   el.innerHTML=def.p.map(([k,l])=>k==='o'?`<label class="f">${l}<select id="sec-o" data-sec="o"><option value="flat" ${v.o!=='edge'?'selected':''}>วางแบน</option><option value="edge" ${v.o==='edge'?'selected':''}>วางตั้ง</option></select></label>`
-    :`<label class="f">${l} (${def.u})<input class="num" id="sec-${k}" data-sec="${k}" type="number" step="0.05" min="0" value="${v[k]}"></label>`).join('');
-  $('#Inote').textContent=S.Itype==='rect'?'':S.Itype==='ch'?'คิดมุมพับเป็นมุมเหลี่ยม ค่าสูงกว่าตารางเหล็กราว 3–5% (เช่น C100×50×20×2.3: ตาราง 80.7 cm⁴)':S.Itype==='l'?'คิดรอบแกนนอนผ่าน centroid (ไม่ใช่แกน principal) · ไม่รวม fillet':'ไม่รวมรัศมี fillet ค่าอาจต่ำกว่าตารางเหล็กเล็กน้อย';}
+    :`<label class="f">${l} (${def.u})<input class="num" id="sec-${k}" data-sec="${k}" type="number" step="0.05" min="0" value="${v[k]}"></label>`).join('')
+    +(AXT.includes(S.Itype)?`<label class="f">แกนดัด<select id="sec-ax" data-sec="ax"><option value="x" ${v.ax!=='y'?'selected':''}>แกนแข็ง x-x (วางตั้ง)</option><option value="y" ${v.ax==='y'?'selected':''}>แกนอ่อน y-y (วางนอน)</option></select></label>`:'');
+  const wn=isWeak(S.Itype)?(S.Itype==='c'||S.Itype==='ch'?'วางนอน: เอวอยู่บน ปีกชี้ลง · ':S.Itype==='box'?'วางนอน: ด้าน B เป็นความลึก · ':'วางนอน · '):'';
+  $('#Inote').textContent=wn+(S.Itype==='rect'?'สลับ b กับ h เพื่อวางนอน':S.Itype==='ch'?'คิดมุมพับเป็นมุมเหลี่ยม ค่าสูงกว่าตารางเหล็กราว 3–5% (เช่น C100×50×20×2.3: ตาราง 80.7 cm⁴)':S.Itype==='l'?'คิดรอบแกนนอนผ่าน centroid (ไม่ใช่แกน principal) · ไม่รวม fillet':'ไม่รวมรัศมี fillet ค่าอาจต่ำกว่าตารางเหล็กเล็กน้อย');}
 function drawSec(){const sk=$('#secsk');if(S.Itype==='manual'){sk.innerHTML='';return;}
   const v=secVals(S.Itype),nums=SECS[S.Itype].p.filter(p=>p[0]!=='o').map(p=>+v[p[0]]);
   if(nums.some(x=>!(x>0))||!SECS[S.Itype].ok(v)){sk.innerHTML='';return;}
-  const sh=SECS[S.Itype].shape(v),sc=Math.min(80/sh.w,74/sh.h),ox=(112-sh.w*sc)/2,oy=(96-sh.h*sc)/2,yb=oy+sh.ybar*sc;
-  sk.innerHTML=`<g transform="translate(${ox} ${oy}) scale(${sc})"><path d="${sh.d}" fill-rule="evenodd" style="fill:var(--accent);fill-opacity:.28;stroke:var(--accent);stroke-width:${1.2/sc}"/></g>`
-    +`<line x1="6" x2="106" y1="${yb}" y2="${yb}" style="stroke:var(--load);stroke-width:1" stroke-dasharray="4 3"/><text x="104" y="${yb-3}" text-anchor="end" style="fill:var(--load);font-size:9px;font-family:var(--f-mono)">x</text>`;}
+  const wk=isWeak(S.Itype),sh0=SECS[S.Itype].shape(v),sh=wk?{w:sh0.h,h:sh0.w,ybar:rectProps(orientRects(S.Itype,v)).yb,d:sh0.d}:sh0;
+  const sc=Math.min(80/sh.w,74/sh.h),ox=(112-sh.w*sc)/2,oy=(96-sh.h*sc)/2,yb=oy+sh.ybar*sc;
+  sk.innerHTML=`<g transform="translate(${ox} ${oy}) scale(${sc})${wk?' matrix(0 1 1 0 0 0)':''}"><path d="${sh.d}" fill-rule="evenodd" style="fill:var(--accent);fill-opacity:.28;stroke:var(--accent);stroke-width:${1.2/sc}"/></g>`
+    +`<line x1="6" x2="106" y1="${yb}" y2="${yb}" style="stroke:var(--load);stroke-width:1" stroke-dasharray="4 3"/><text x="104" y="${yb-3}" text-anchor="end" style="fill:var(--load);font-size:9px;font-family:var(--f-mono)">${wk?'y':'x'}</text>`;}
 
 /* ---------- Steel section check — AISC 360-16 LRFD (units: kg, cm) ---------- */
 const STEEL=['box','pipe','wf','c','l','t','plate','ch'];
@@ -561,15 +571,39 @@ function rectProps(rs){
 function Cv2(lam,kv,Fy){const a=1.10*Math.sqrt(kv*ES/Fy),b=1.37*Math.sqrt(kv*ES/Fy);return lam<=a?1:lam<=b?a/lam:1.51*kv*ES/(lam*lam*Fy);}
 function steelCheck(){
   const t=S.Itype;if(!STEEL.includes(t))return null;
-  const v=secVals(t),def=SECS[t];
+  const v0=secVals(t),def=SECS[t],weak=isWeak(t),v=weak&&t==='box'?{...v0,H:v0.B,B:v0.H,ax:'x'}:v0;
   if(def.p.filter(p=>p[0]!=='o').some(p=>!(+v[p[0]]>0))||!def.ok(v))return {err:'พารามิเตอร์หน้าตัดไม่ถูกต้อง'};
   const Fy=+S.Fy,Lb=Math.max(0,+S.Lb||0)*100,Cb=Math.max(1,+S.Cb||1),rt=Math.sqrt(ES/Fy);
   if(!(Fy>0))return {err:'กรอกค่า Fy'};
   let P;
   if(t==='pipe'){const D=v.D,d=D-2*v.t,I=Math.PI/64*(D**4-d**4),A=Math.PI/4*(D*D-d*d);P={A,Ix:I,Iy:I,Stop:I/(D/2),Sbot:I/(D/2),Z:(D**3-d**3)/6,rx:Math.sqrt(I/A),ry:Math.sqrt(I/A),H:D};}
-  else P=rectProps(secRects(t,v));
+  else P=rectProps(weak&&t!=='box'?orientRects(t,v):secRects(t,v));
   const Sx=Math.min(P.Stop,P.Sbot),Mp=Fy*P.Z,My=Fy*Sx,rows=[],notes=[];let Vn,phiV=0.9,phiCode=null,shearTxt,Mn,gov='Yielding',simple=false;
   const lim=(name,lam,lp,lr)=>{rows.push({name,lam,lp,lr,cls:lam<=lp?'Compact':lr==null||lam<=lr?'Noncompact':'Slender'});};
+  if(weak&&t!=='box'){
+    // ---- weak-axis shear: AISC 360-16 G6 (wf, c); approximations for l, t, ch ----
+    const bW=t==='wf'?v.B/2:v.B,tF=t==='wf'||t==='c'?v.tf:t==='t'?v.tf:v.t;
+    if(t==='wf'||t==='c'){const lam=bW/v.tf,cv=Cv2(lam,1.2,Fy),Af=v.B*v.tf;Vn=2*0.6*Fy*Af*cv;
+      shearTxt=`G6: 2 ปีก × 0.6Fy·b<sub>f</sub>t<sub>f</sub>·Cv2 · b<sub>f</sub>t<sub>f</sub> = ${fmt(Af,2)} cm² · b/t<sub>f</sub> = ${fmt(lam,1)} (b = ${t==='wf'?'b<sub>f</sub>/2':'b<sub>f</sub>'}), kv = 1.2 → Cv2 = ${fmt(cv,3)}`;}
+    else if(t==='t'){const lam=v.B/(2*v.tf),cv=Cv2(lam,1.2,Fy);Vn=0.6*Fy*v.B*v.tf*cv;shearTxt=`ปีก B·tf = ${fmt(v.B*v.tf,2)} cm² · b/tf = ${fmt(lam,1)} (b = B/2), kv = 1.2 → Cv2 = ${fmt(cv,3)}`;}
+    else if(t==='l'){const lam=v.B/v.t,cv=Cv2(lam,1.2,Fy);Vn=0.6*Fy*v.B*v.t*cv;shearTxt=`ขา B (ขนานแรง) b·t = ${fmt(v.B*v.t,2)} cm² · b/t = ${fmt(lam,1)}, kv = 1.2 → Cv2 = ${fmt(cv,3)}`;}
+    else{const lam=(v.B-v.t)/v.t,cv=Cv2(lam,1.2,Fy);Vn=2*0.6*Fy*v.B*v.t*cv;shearTxt=`2 ปีก × B·t = ${fmt(2*v.B*v.t,2)} cm² · b/t = ${fmt(lam,1)}, kv = 1.2 → Cv2 = ${fmt(cv,3)}`;notes.push('เหล็กรีดเย็น: ค่าประมาณตาม AISC ควรตรวจละเอียดตาม AISI S100');}
+    // ---- weak-axis flexure ----
+    if(t==='wf'||t==='c'){
+      const lf=bW/v.tf,lpf=0.38*rt,lrf=1.0*rt,Mpw=Math.min(Fy*P.Z,1.6*Fy*Sx);lim(t==='wf'?'Flange b<sub>f</sub>/2t<sub>f</sub>':'Flange b<sub>f</sub>/t<sub>f</sub>',lf,lpf,lrf);
+      if(lf<=lpf){Mn=Mpw;gov='Yielding (min Fy·Z<sub>y</sub>, 1.6Fy·S<sub>y</sub>) — F6.1';}
+      else if(lf<=lrf){Mn=Mpw-(Mpw-0.7*Fy*Sx)*(lf-lpf)/(lrf-lpf);gov='Flange local buckling (noncompact) — F6.2(b)';}
+      else{const Fcr=0.70*ES/(lf*lf);Mn=Math.min(Mpw,Fcr*Sx);gov='Flange local buckling (slender) — F6.2(c)';}
+      notes.push('ดัดรอบแกนอ่อน: AISC F6 ไม่มี LTB — L<sub>b</sub>, C<sub>b</sub> ไม่มีผลต่อ M<sub>n</sub>');
+      if(t==='c')notes.push('ตัว C วางนอน: F6 สมมติแรงผ่าน shear center/ยึดกันบิด ถ้าแรงลงที่เอวโดยไม่ยึด ต้องตรวจ torsion เพิ่ม');
+      P.Mpw=Mpw;
+    }else{
+      Mn=My;gov='First yield (Fy·S<sub>min</sub>)';simple=true;
+      notes.push('ตรวจแบบง่าย Mn = Fy·S<sub>min</sub> รอบแกนอ่อน ไม่รวม local buckling — ควรตรวจละเอียดตาม '+(t==='ch'?'AISI S100':t==='l'?'AISC F10':'AISC F6/F9 (verify)'));
+    }
+    notes.push('V และ M เป็นแรงในระนาบที่ดัดรอบแกนอ่อน');
+  }else{
+  if(weak&&t==='box')notes.push('เหล็กกล่องวางนอน: สลับ H ↔ B (ด้าน B เป็นความลึก)');
   // ---- shear ----
   if(t==='wf'||t==='c'){const h=v.H-2*v.tf,lam=h/v.tw,Aw=v.H*v.tw;
     if(t==='wf'&&lam<=2.24*rt){phiV=1.0;phiCode=1.0;Vn=0.6*Fy*Aw;shearTxt=`h/tw = ${fmt(lam,1)} ≤ 2.24√(E/Fy) → φv = 1.0, Cv1 = 1`;}
@@ -625,11 +659,13 @@ function steelCheck(){
     Mn=My;gov='First yield (Fy·S<sub>min</sub>)';simple=true;
     notes.push('ตรวจแบบง่าย Mn = Fy·S<sub>min</sub> ไม่รวม LTB และ local buckling — ใช้ได้เมื่อมีค้ำยันด้านข้างพอ ควรตรวจละเอียดตาม '+(t==='ch'?'AISI S100':t==='l'?'AISC F10':'AISC F9'));
   }
+  }
   const Mu=Math.max(...R.samples.map(s=>Math.abs(s.M))),Vu=Math.max(...R.samples.map(s=>Math.abs(s.V)));
   const phiB=phiOf(S.phiSb,0.9),phiVcode=phiV;phiV=S.phiSv===''||S.phiSv==null?phiV:phiOf(S.phiSv,phiV);
   const phiM=phiB*Mn/1e5,phiVn=phiV*Vn/1000;
   if(S.Emode!=='steel')notes.push('E ที่เลือกไม่ใช่เหล็กรูปพรรณ — deflection ยังใช้ค่า E ตามที่เลือก');
-  return {P,Sx,Fy,Lb,Cb,Mp,My,Mn,phiB,phiVcode,phiM,Mu,Vn,phiV,phiVn,Vu,gov,shearTxt,rows,notes,simple,rM:Mu/phiM,rV:Vu/phiVn};
+  const Mpr=P.Mpw!=null?P.Mpw:Mp;if(weak)gov=gov.replace('Zx','Z<sub>y</sub>');
+  return {weak,P,Sx,Fy,Lb,Cb,Mp:Mpr,My,Mn,phiB,phiVcode,phiM,Mu,Vn,phiV,phiVn,Vu,gov,shearTxt,rows,notes,simple,rM:Mu/phiM,rV:Vu/phiVn};
 }
 function steelRatio(r,label,dem,cap,u,phiTxt){const ok=r<=1;return `<div class="chk-card"><div class="ck-h"><b>${label}</b><span class="chip ${ok?'pass':'fail'}">${ok?'ผ่าน':'ไม่ผ่าน'}</span></div>
   <div class="ck-n"><div><span>${dem}</span></div><div><span>${cap}</span></div></div>
@@ -648,9 +684,10 @@ function renderSteel(){syncGrade();{const sb=$('#phiSb'),sv=$('#phiSv');if(docum
   if(c&&!c.err)$('#phiSv').placeholder=c.phiVcode.toFixed(2)+' (code)';
   if(!c||c.err){out.innerHTML=`<div class="empty">${c?c.err:''}</div>`;return;}
   const sp=c.P,same=Math.abs(sp.Stop-sp.Sbot)<1e-6*sp.Stop;
-  const prop=[['A',sp.A,'cm²'],['I<sub>x</sub>',sp.Ix,'cm⁴'],...(same?[['S<sub>x</sub>',sp.Stop,'cm³']]:[['S<sub>x,top</sub>',sp.Stop,'cm³'],['S<sub>x,bot</sub>',sp.Sbot,'cm³']]),['Z<sub>x</sub>',sp.Z,'cm³'],['r<sub>y</sub>',sp.ry,'cm'],...(sp.extra||[])];
+  const a=c.weak?'y':'x',o=c.weak?'x':'y';
+  const prop=[['A',sp.A,'cm²'],[`I<sub>${a}</sub>`,sp.Ix,'cm⁴'],...(same?[[`S<sub>${a}</sub>`,sp.Stop,'cm³']]:[[`S<sub>${a},top</sub>`,sp.Stop,'cm³'],[`S<sub>${a},bot</sub>`,sp.Sbot,'cm³']]),[`Z<sub>${a}</sub>`,sp.Z,'cm³'],[`r<sub>${o}</sub>`,sp.ry,'cm'],...(sp.extra||[])];
   out.innerHTML=`<div class="steel-grid">
-    <div class="chk-card"><div class="ck-h"><b>Section properties</b></div><table class="kv">${prop.map(([k,v,u])=>`<tr><td class="t">${k}</td><td>${fmt(v,v>=1000?0:2)}</td><td class="t" style="text-align:left;color:var(--muted)">${u}</td></tr>`).join('')}</table></div>
+    <div class="chk-card"><div class="ck-h"><b>Section properties${c.weak?' (แกนอ่อน)':''}</b></div><table class="kv">${prop.map(([k,v,u])=>`<tr><td class="t">${k}</td><td>${fmt(v,v>=1000?0:2)}</td><td class="t" style="text-align:left;color:var(--muted)">${u}</td></tr>`).join('')}</table></div>
     ${steelRatio(c.rV,'Shear','V<sub>u</sub> = '+fmt(c.Vu,3)+' tonf','φ<sub>v</sub>V<sub>n</sub> = '+fmt(c.phiVn,3)+' tonf','tonf',`· φ<sub>v</sub> = ${fmt(c.phiV,2)}<br><small>${c.shearTxt}</small>`)}
     ${steelRatio(c.rM,'Moment','M<sub>u</sub> = '+fmt(c.Mu,3)+' tonf·m','φ<sub>b</sub>M<sub>n</sub> = '+fmt(c.phiM,3)+' tonf·m','tonf·m',`· φ<sub>b</sub> = ${fmt(c.phiB,2)}<br><small>ควบคุมโดย ${c.gov} · M<sub>p</sub> = ${fmt(c.Mp/1e5,3)} t·m</small>`)}
   </div>
@@ -659,13 +696,13 @@ function renderSteel(){syncGrade();{const sb=$('#phiSb'),sv=$('#phiSv');if(docum
 }
 function steelReportHTML(n){
   if(!STEEL.includes(S.Itype))return '';const c=steelCheck();if(!c||c.err)return '';
-  const sp=c.P,same=Math.abs(sp.Stop-sp.Sbot)<1e-6*sp.Stop,ok=x=>x<=1?'<b class="ok">OK</b>':'<b class="bad">NG</b>';
+  const sp=c.P,same=Math.abs(sp.Stop-sp.Sbot)<1e-6*sp.Stop,a=c.weak?'y':'x',o=c.weak?'x':'y',ok=x=>x<=1?'<b class="ok">OK</b>':'<b class="bad">NG</b>';
   return `<div class="rs"><h3>${n}. ตรวจสอบหน้าตัดเหล็ก — AISC 360-16 LRFD</h3>
   <div class="two"><div><table><tr><th class="l">Section properties</th><th>ค่า</th><th class="l">หน่วย</th></tr>
     <tr><td class="t" colspan="3">${esc(S._Idesc)}</td></tr>
-    <tr><td>A</td><td>${fmt(sp.A,2)}</td><td class="t l">cm²</td></tr><tr><td>Ix</td><td>${fmt(sp.Ix,2)}</td><td class="t l">cm⁴</td></tr>
-    ${same?`<tr><td>Sx</td><td>${fmt(sp.Stop,2)}</td><td class="t l">cm³</td></tr>`:`<tr><td>Sx,top</td><td>${fmt(sp.Stop,2)}</td><td class="t l">cm³</td></tr><tr><td>Sx,bot</td><td>${fmt(sp.Sbot,2)}</td><td class="t l">cm³</td></tr>`}
-    <tr><td>Zx</td><td>${fmt(sp.Z,2)}</td><td class="t l">cm³</td></tr><tr><td>ry</td><td>${fmt(sp.ry,2)}</td><td class="t l">cm</td></tr>
+    <tr><td>A</td><td>${fmt(sp.A,2)}</td><td class="t l">cm²</td></tr><tr><td>I${a}</td><td>${fmt(sp.Ix,2)}</td><td class="t l">cm⁴</td></tr>
+    ${same?`<tr><td>S${a}</td><td>${fmt(sp.Stop,2)}</td><td class="t l">cm³</td></tr>`:`<tr><td>S${a},top</td><td>${fmt(sp.Stop,2)}</td><td class="t l">cm³</td></tr><tr><td>S${a},bot</td><td>${fmt(sp.Sbot,2)}</td><td class="t l">cm³</td></tr>`}
+    <tr><td>Z${a}</td><td>${fmt(sp.Z,2)}</td><td class="t l">cm³</td></tr><tr><td>r${o}</td><td>${fmt(sp.ry,2)}</td><td class="t l">cm</td></tr>
     ${(sp.extra||[]).map(([k,v,u])=>`<tr><td>${k}</td><td>${fmt(v,2)}</td><td class="t l">${u}</td></tr>`).join('')}</table></div>
   <div><table><tr><th class="l">ข้อมูลออกแบบ</th><th>ค่า</th><th class="l">หน่วย</th></tr>
     <tr><td class="t">F<sub>y</sub> (${S.grade==="custom"?"กรอกค่าเอง":S.grade})</td><td>${fmtI(c.Fy)}</td><td class="t l">ksc</td></tr><tr><td class="t">E (ตรวจหน้าตัด)</td><td>${fmtI(ES)}</td><td class="t l">ksc</td></tr>
@@ -830,7 +867,7 @@ document.querySelector('.rail').addEventListener('input',e=>{const t=e.target;
   if(['proj','member','by'].includes(t.id)){S[t.id]=t.value;save();return;}
   if(t.id==='Emode'){S.Emode=t.value;renderEin();renderIin();update();return;}
   if(t.id==='Itype'){S.Itype=t.value;renderIin();update();return;}
-  if(t.dataset.sec){const v=secVals(S.Itype);if(t.dataset.sec==='o')v.o=t.value;else{const x=parseFloat(t.value);if(isNaN(x))return;v[t.dataset.sec]=x;}update();return;}
+  if(t.dataset.sec){const v=secVals(S.Itype);if(t.dataset.sec==='ax'){v.ax=t.value;renderIin();update();return;}if(t.dataset.sec==='o')v.o=t.value;else{const x=parseFloat(t.value);if(isNaN(x))return;v[t.dataset.sec]=x;}update();return;}
   if(['L','snap','fc','Eman','Iman'].includes(t.id)){const v=parseFloat(t.value);if(isNaN(v))return;S[t.id]=v;update();}
 });
 document.querySelector('.rail').addEventListener('click',e=>{
