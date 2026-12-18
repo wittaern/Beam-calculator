@@ -238,8 +238,8 @@ main{display:flex;flex-direction:column;gap:12px;min-width:0}
           <p class="hint" id="Inote"></p>
           <div id="IcrBox" class="grid2" hidden>
             <label class="f"><span>I ที่ใช้คิดการแอ่นตัว</span>
-              <select id="Idef"><option value="g">I<sub>g</sub> หน้าตัดเต็ม (gross)</option><option value="cr">I<sub>cr</sub> กรอกเอง (cracked)</option></select></label>
-            <label class="f" id="IcrLbl"><span>I<sub>cr</sub> (cm⁴)</span><input class="num" id="Icr" type="number" step="100" min="0"></label>
+              <select id="Idef"><option value="g">I<sub>g</sub> หน้าตัดเต็ม (gross)</option><option value="cr">I<sub>cr</sub> = k·I<sub>g</sub> (cracked)</option></select></label>
+            <label class="f" id="IcrLbl"><span>k = I<sub>cr</sub>/I<sub>g</sub> (0–1)</span><input class="num" id="Icrk" type="number" step="0.05" min="0" max="1"></label>
           </div>
           <div class="calc" id="IcrOut" hidden></div>
         </div>
@@ -437,7 +437,7 @@ const PRESETS={
   overhang:{L:8,s:[[0,'pin'],[6,'roller']],p:[[8,2]],d:[[0,6,1,1]],m:[[3,1.5]]},
   fixed:{L:6,s:[[0,'fixed'],[6,'fixed']],p:[[2,4]],d:[],m:[]}
 };
-let S={phiRv:0.75,phiRb:0.9,phiSb:0.9,phiSv:'',rcCover:5,fyMain:'SD40',fyStir:'SR24',Fy:2350,grade:'SM400',FyMan:2350,Cb:1,secUnit:'cm',cSwap2:true,L:10,E:233928,I:260417,Emode:'concrete',fc:240,Eman:233928,Itype:'rect',Iman:260417,Idef:'g',Icr:'',sec:{},snap:0.05,flip:false,tool:'pin',proj:'',member:'',by:'',supports:[],points:[],dists:[],moments:[]};
+let S={phiRv:0.75,phiRb:0.9,phiSb:0.9,phiSv:'',rcCover:5,fyMain:'SD40',fyStir:'SR24',Fy:2350,grade:'SM400',FyMan:2350,Cb:1,secUnit:'cm',cSwap2:true,L:10,E:233928,I:260417,Emode:'concrete',fc:240,Eman:233928,Itype:'rect',Iman:260417,Idef:'g',Icrk:0.35,sec:{},snap:0.05,flip:false,tool:'pin',proj:'',member:'',by:'',supports:[],points:[],dists:[],moments:[]};
 function loadPreset(k){const p=PRESETS[k];S.L=p.L;
   S.supports=p.s.map(([x,type])=>({id:nid(),x,type}));S.points=p.p.map(([x,P])=>({id:nid(),x,P,f:1}));
   S.dists=p.d.map(([a,b,w1,w2])=>({id:nid(),a,b,w1,w2,f:1}));S.moments=p.m.map(([x,M])=>({id:nid(),x,M,f:1}));}
@@ -520,10 +520,10 @@ function eCalc(){
 const crOn=()=>S.Emode==='concrete'&&S.Itype==='rect';
 function computeEI(){const e=eCalc(),i=secCalc();S.E=e.ok?e.E:0;S.I=i.ok?i.I:0;S._Edesc=e.desc;S._Idesc=S.Itype==='manual'?'กรอกค่าเอง':i.desc;
   const co=$('#IcrOut');co.hidden=!(crOn()&&S.Idef==='cr');
-  if(crOn()&&S.Idef==='cr'){const Icr=+S.Icr,ok=Icr>0;S.I=ok?Icr:0;
-    S._Idesc=ok?`Icr กรอกเอง (cracked) = ${fmtI(Icr)} cm⁴ · Ig = ${fmtI(i.I)} cm⁴ (${i.desc})`:i.desc;
+  if(crOn()&&S.Idef==='cr'){const k=+S.Icrk,ok=i.ok&&k>0&&k<=1,Icr=ok?k*i.I:NaN;S.I=ok?Icr:0;
+    S._Idesc=ok?`Icr = ${fmt(k,3)}·Ig = ${fmtI(Icr)} cm⁴ (cracked) · Ig = ${fmtI(i.I)} cm⁴ (${i.desc})`:i.desc;
     co.className='calc'+(ok?'':' err');
-    co.innerHTML=ok?`<span>I ใช้คิด δ = I<sub>cr</sub></span>${fmtI(Icr)} cm⁴ <span>· I<sub>cr</sub>/I<sub>g</sub> = ${i.ok?fmt(Icr/i.I,3):'—'}${i.ok&&Icr>i.I?' ⚠ มากกว่า Ig':''}</span>`:'<span>I<sub>cr</sub></span>กรอกค่า Icr (cm⁴)';}
+    co.innerHTML=ok?`<span>I ใช้คิด δ = I<sub>cr</sub> = ${fmt(k,3)} I<sub>g</sub></span>${fmtI(Icr)} cm⁴`:'<span>I<sub>cr</sub></span>k ต้องอยู่ระหว่าง 0 ถึง 1 (มากกว่า 0)';}
   const eo=$('#Eout'),io=$('#Iout');
   eo.className='calc'+(e.ok?'':' err');eo.innerHTML=e.ok?`<span>E</span>${fmtI(e.E)} ksc`:'<span>E</span>ตรวจค่าที่กรอก';
   io.className='calc'+(i.ok?'':' err');io.innerHTML=i.ok?`<span>${crOn()?'I<sub>g</sub>':'I'}</span>${fmtI(i.I)} cm⁴${i.A?` <span>· A = ${fmt(i.A,2)} cm²</span>`:''}`:'<span>I</span>พารามิเตอร์ไม่ถูกต้อง';
@@ -536,7 +536,7 @@ const IOPTS=[['rect','หน้าตัดสี่เหลี่ยมผื�
   ['l','เหล็กตัว L'],['t','เหล็กตัว T'],['plate','เหล็กเพลท'],['ch','เหล็ก Channel (ตัวซีพับ)'],['manual','กรอกค่า I เอง']];
 const allowedI=()=>S.Emode==='concrete'?['rect']:S.Emode==='steel'?IOPTS.map(o=>o[0]).filter(k=>k!=='rect'):IOPTS.map(o=>o[0]);
 function fitItype(){const a=allowedI();if(!a.includes(S.Itype))S.Itype=a.includes('wf')?'wf':a[0];}
-function renderIin(){fitItype();const cb=$('#IcrBox');cb.hidden=!crOn();$('#Idef').value=S.Idef;$('#Icr').value=S.Icr;$('#IcrLbl').hidden=S.Idef!=='cr';const al=allowedI();$('#Itype').innerHTML=IOPTS.filter(o=>al.includes(o[0])).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');$('#Itype').value=S.Itype;const el=$('#Iin'),sk=$('#secsk');$('#secrow').style.gridTemplateColumns=S.Itype==='manual'?'minmax(0,1fr)':'';
+function renderIin(){fitItype();const cb=$('#IcrBox');cb.hidden=!crOn();$('#Idef').value=S.Idef;$('#Icrk').value=S.Icrk;$('#IcrLbl').hidden=S.Idef!=='cr';const al=allowedI();$('#Itype').innerHTML=IOPTS.filter(o=>al.includes(o[0])).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');$('#Itype').value=S.Itype;const el=$('#Iin'),sk=$('#secsk');$('#secrow').style.gridTemplateColumns=S.Itype==='manual'?'minmax(0,1fr)':'';
   $('#Iax').textContent=S.Itype==='manual'?'(รอบแกนที่ดัด)':isWeak(S.Itype)?'(แกนอ่อน y-y — หน้าตัดวางนอน)':'(แกนแข็ง x-x, รับแรงแนวดิ่ง)';
   if(S.Itype==='manual'){el.innerHTML=`<label class="f">I (cm⁴)<input class="num" id="Iman" type="number" step="100" min="0" value="${S.Iman}"></label>`;sk.hidden=true;$('#Inote').textContent='';return;}
   sk.hidden=false;const def=SECS[S.Itype],v=secVals(S.Itype);
@@ -881,7 +881,7 @@ document.querySelector('.rail').addEventListener('input',e=>{const t=e.target;
   if(t.id==='Itype'){S.Itype=t.value;renderIin();update();return;}
   if(t.id==='Idef'){S.Idef=t.value;renderIin();update();return;}
   if(t.dataset.sec){const v=secVals(S.Itype);if(t.dataset.sec==='ax'){v.ax=t.value;renderIin();update();return;}if(t.dataset.sec==='o')v.o=t.value;else{const x=parseFloat(t.value);if(isNaN(x))return;v[t.dataset.sec]=x;}update();return;}
-  if(['L','snap','fc','Eman','Iman','Icr'].includes(t.id)){const v=parseFloat(t.value);if(isNaN(v))return;S[t.id]=v;update();}
+  if(['L','snap','fc','Eman','Iman','Icrk'].includes(t.id)){const v=parseFloat(t.value);if(isNaN(v))return;S[t.id]=v;update();}
 });
 document.querySelector('.rail').addEventListener('click',e=>{
   const d=e.target.closest('[data-del]');if(d){S[d.dataset.del]=S[d.dataset.del].filter(o=>o.id!=d.dataset.id);renderTables();update();return;}
@@ -1196,7 +1196,7 @@ $('#pDel').addEventListener('click',()=>{const n=$('#pList').value;if(!n)return;
 $('#pList').addEventListener('change',()=>{delArm=null;renderJobs();});
 $('#pNew').addEventListener('click',()=>{
   if(!newArm){newArm=true;$('#pNew').textContent='ยืนยันเริ่มใหม่';pmsg('ค่าที่ยังไม่บันทึกจะหาย กดอีกครั้งเพื่อยืนยัน');setTimeout(()=>{newArm=false;$('#pNew').textContent='เริ่มงานใหม่';},4000);return;}
-  newArm=false;$('#pNew').textContent='เริ่มงานใหม่';const keep={Emode:S.Emode,fc:S.fc,Itype:S.Itype,sec:S.sec,Idef:S.Idef,Icr:S.Icr};
+  newArm=false;$('#pNew').textContent='เริ่มงานใหม่';const keep={Emode:S.Emode,fc:S.fc,Itype:S.Itype,sec:S.sec,Idef:S.Idef,Icrk:S.Icrk};
   S=JSON.parse(JSON.stringify(DEF));Object.assign(S,keep);loadPreset('simple');S.Lb=S.L;syncGlobals();renderTools();renderTables();update();$('#pName').value='';renderJobs();pmsg('เริ่มงานใหม่แล้ว');});
 let pending=null;
 $('#pExport').addEventListener('click',async()=>{
